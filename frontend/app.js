@@ -216,6 +216,51 @@ async function runRecovery(){
 }
 
 
+
+async function runCommandCentre(){
+  const box=$("commandResults");box.className="lab-results empty-state";box.textContent="Coordinating route, hospital and demo fleet recommendations…";
+  try{
+    const pickup=LOCATIONS[Number($("pickup").value)],hospital=HOSPITALS[Number($("hospital").value)];
+    const payload={pickup:{name:pickup[0],lat:pickup[1],lon:pickup[2]},hospital:{name:hospital[0],lat:hospital[1],lon:hospital[2]},category:$("category").value,priority:$("priority").value,disruption:$("disruption").value,prefer_specialist:$("preferSpecialist").checked};
+    const [route,fleet]=await Promise.all([
+      apiPost("/api/dispatch",payload),
+      apiPost("/api/fleet/allocate",{emergency_category:payload.category,priority:payload.priority,vehicles:[
+        {vehicle_id:"AMB-01",available:true,distance_km:4.2,capabilities:["trauma","cardiac","general"]},
+        {vehicle_id:"AMB-02",available:true,distance_km:2.8,capabilities:["paediatric","maternity","general"]},
+        {vehicle_id:"AMB-03",available:true,distance_km:6.1,capabilities:["stroke","cardiac","trauma"]},
+        {vehicle_id:"AMB-04",available:false,distance_km:1.2,capabilities:["general"]}
+      ]})
+    ]);
+    const topHospital=route.hospital_matches?.[0];const vehicle=fleet.assigned_vehicle;
+    const notes=$("commandNotes").value.trim();
+    box.className="lab-results";
+    box.innerHTML=`<div class="result-banner">COORDINATED RESPONSE PLAN · ${route.live_traffic?"LIVE TOMTOM ROUTING":"ROUTE ESTIMATE"}</div>
+      <div class="command-output">
+        <div class="metric-tile"><small>Recommended route ETA</small><strong>${escapeHtml(String(route.recommended_eta_minutes))} min</strong></div>
+        <div class="metric-tile"><small>Demo fleet recommendation</small><strong>${vehicle?escapeHtml(vehicle.vehicle_id):"NONE"}</strong></div>
+        <div class="metric-tile"><small>Corridor readiness</small><strong>${route.corridor_readiness_percent}%</strong></div>
+      </div>
+      <div class="command-step"><b>1 · Route intelligence</b>${escapeHtml(route.routes.find(r=>r.id===route.selected_route)?.name||"Recommended route")} selected. Risk: ${escapeHtml(route.route_risk)}. Source: ${escapeHtml(route.data_source)}.</div>
+      <div class="command-step"><b>2 · Hospital matching</b>${escapeHtml(topHospital?.name||hospital[0])} ranked highest (${topHospital?.match_score??"--"}% indicative match). Live bed capacity and acceptance are not verified.</div>
+      <div class="command-step"><b>3 · Fleet recommendation</b>${vehicle?`${escapeHtml(vehicle.vehicle_id)} suggested at ${vehicle.distance_km} km; capability match: ${vehicle.specialty_capability_match?"yes":"no"}.` : "No available demo vehicle supplied."} This is a simulated allocation, not a dispatch.</div>
+      <div class="command-step"><b>4 · Corridor and safety</b>${route.corridor_readiness_percent}% decision-support readiness. ${escapeHtml(route.spillback.message)}</div>
+      ${notes?`<p class="microcopy"><b>Operator notes:</b> ${escapeHtml(notes)}</p>`:""}
+      <div class="result-banner">NEXT ACTION: Operator review and approval required before any real-world action.</div>
+      <p class="microcopy">This is a coordinated rule-based prototype, not a connected LLM agent. Fleet data is illustrative; hospital capacity is unverified; no ambulance, hospital or traffic signal is contacted or controlled. For emergencies in India, call 112 or 108.</p>`;
+    currentReport={...route,request:payload,orchestration:{fleet,operator_notes:notes},generated_at:new Date().toISOString()};
+    renderRoutes(route.routes,route.selected_route);renderHospitals(route.hospital_matches);renderJunctions(route.junctions);renderImpact(route);
+    $("kpiMission").textContent="01";$("kpiMissionSub").textContent=`${payload.priority.toUpperCase()} · ${payload.category.toUpperCase()}`;
+    $("kpiEta").textContent=fmt(route.recommended_eta_minutes);$("kpiEtaSub").textContent=route.live_traffic?"TomTom live-traffic ETA":"Estimated ETA";
+    $("kpiReady").textContent=`${route.corridor_readiness_percent}%`;$("kpiReadySub").textContent="Decision-support score";
+    $("kpiRisk").textContent=route.route_risk;$("kpiRiskSub").textContent=route.live_traffic?"Traffic-aware risk":"Estimated route risk";
+    $("exportBtn").disabled=false;
+    addEvent("RESQ ORCHESTRATOR",`Coordinated ${payload.priority} ${payload.category} response plan generated`);
+    addEvent("FLEET RECOMMENDATION",vehicle?`${vehicle.vehicle_id} suggested from demo fleet`:"No available demo vehicle");
+    addEvent("HUMAN APPROVAL","Plan requires operator review; no real-world dispatch performed");
+    await drawMap(payload,route);
+  }catch(e){box.className="lab-results empty-state";box.textContent=e.message;toast("Could not coordinate response");}
+}
+
 async function apiPost(path,payload){
   if(!API_BASE) throw new Error("Render API URL is not configured. Click API URL in the top bar and paste your Render service URL.");
   const res=await fetch(`${API_BASE}${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -308,6 +353,7 @@ async function checkBackend(){
 function boot(){
   populate();initMap();
   $("configureApi").addEventListener("click",configureApi);
+  $("runCommandCentre").addEventListener("click",runCommandCentre);
   $("runTwin").addEventListener("click",runCityTwin);
   $("prepareCorridor").addEventListener("click",prepareCorridor);
   $("sendPrearrival").addEventListener("click",createPrearrival);

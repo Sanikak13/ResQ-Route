@@ -51,6 +51,14 @@
     <article class="kpi"><div class="kpi-head"><label>ROUTE RISK</label><span class="kpi-icon">◈</span></div><strong id="kpiRisk">--</strong><small id="kpiRiskSub">Awaiting analysis</small></article>
   </section>
 
+  <section class="panel command-panel">
+    <div class="panel-heading"><div><span class="eyebrow">00 / RESQ AI COMMAND CENTRE</span><h2>Coordinated emergency response</h2></div><span class="tag tag-purple">ORCHESTRATION DEMO</span></div>
+    <p class="microcopy">One action coordinates the existing route, hospital, fleet and corridor decision-support modules. Recommendations use live TomTom route data when available and transparent demo rules for fleet allocation. No real vehicle is dispatched.</p>
+    <label class="command-context">Incident notes (optional)<input id="commandNotes" type="text" maxlength="240" placeholder="e.g. Two-vehicle collision, heavy congestion near Silk Board"></label>
+    <button class="primary-btn command-run" id="runCommandCentre" type="button">⚡ COORDINATE RESPONSE WITH RESQ →</button>
+    <div id="commandResults" class="lab-results empty-state">Select the pickup, hospital, emergency type and priority in Mission Control, then run the coordinated response.</div>
+  </section>
+
   <main class="main-grid">
     <aside class="panel dispatch-panel">
       <div class="panel-heading"><div><span class="eyebrow">01 / MISSION CONTROL</span><h2>Emergency dispatch</h2></div><span class="tag">NEW CASE</span></div>
