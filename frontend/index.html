@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07111e">
+  <title>ResQ Route v3.0 | Emergency Mobility Intelligence</title>
+  <meta name="description" content="ResQ Route coordinates emergency mobility with live traffic intelligence, route resilience and hospital discovery.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brandmark"><span>R</span><i></i></div>
+      <div><b>ResQ<span>Route</span></b><small>EMERGENCY MOBILITY INTELLIGENCE</small></div>
+    </div>
+    <div class="top-search">
+      <span class="search-icon">⌕</span>
+      <input id="globalPlaceSearch" type="search" placeholder="Search any place worldwide · Bengaluru, Silk Board, Apollo…" aria-label="Search places worldwide" autocomplete="off">
+      <kbd>ENTER</kbd>
+      <button id="searchGlobalPlace" type="button" aria-label="Search map">SEARCH</button>
+    </div>
+    <div class="top-actions">
+      <span class="live-pill" id="liveStatus"><i></i><span>CONNECTING</span></span>
+      <button id="configureApi" class="ghost-btn" type="button" title="Connect Render backend">API URL</button>
+      <button id="locateMe" class="icon-btn" type="button" title="Locate me">◎</button>
+      <button id="fitCity" class="ghost-btn" type="button">BENGALURU ↗</button>
+      <button id="newCaseBtn" class="primary-mini" type="button">＋ NEW MISSION</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-line"></span> BENGALURU RESPONSE NETWORK <span class="live-caption">● LIVE OPERATIONS VIEW</span></div>
+      <h1>Every second.<br><em>Every route.</em></h1>
+      <p>See the road ahead. Anticipate the bottleneck. Get the right care destination ready.</p>
+    </div>
+    <div class="hero-status">
+      <div class="status-orbit"><div class="orbit-core">✚</div><i></i><b></b></div>
+      <div><small>NETWORK STATUS</small><strong id="networkState">INITIALISING</strong><span>Map services · traffic feed · routing</span></div>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <article class="kpi"><div class="kpi-head"><label>ACTIVE MISSIONS</label><span class="kpi-icon">⌁</span></div><strong id="kpiMission">00</strong><small id="kpiMissionSub">No active mission</small></article>
+    <article class="kpi"><div class="kpi-head"><label>LIVE ROUTE ETA</label><span class="kpi-icon">◷</span></div><strong id="kpiEta">--</strong><small id="kpiEtaSub">Awaiting dispatch</small></article>
+    <article class="kpi"><div class="kpi-head"><label>CORRIDOR READINESS</label><span class="kpi-icon">⌖</span></div><strong id="kpiReady">--</strong><small id="kpiReadySub">Awaiting analysis</small></article>
+    <article class="kpi"><div class="kpi-head"><label>ROUTE RISK</label><span class="kpi-icon">◈</span></div><strong id="kpiRisk">--</strong><small id="kpiRiskSub">Awaiting analysis</small></article>
+  </section>
+
+  <main class="main-grid">
+    <aside class="panel dispatch-panel">
+      <div class="panel-heading"><div><span class="eyebrow">01 / MISSION CONTROL</span><h2>Emergency dispatch</h2></div><span class="tag">NEW CASE</span></div>
+      <form id="dispatchForm">
+        <label>Pickup location <select id="pickup" required></select></label>
+        <label>Destination hospital <select id="hospital" required></select></label>
+        <label>Emergency category <select id="category">
+          <option value="trauma">Trauma / accident</option><option value="cardiac">Cardiac emergency</option><option value="stroke">Stroke</option><option value="paediatric">Paediatric emergency</option><option value="maternity">Maternity emergency</option><option value="general" selected>General emergency</option><option value="burns">Burns</option>
+        </select></label>
+        <label>Priority <select id="priority"><option value="critical">Critical · Life-threatening</option><option value="urgent">Urgent · Time-sensitive</option><option value="standard">Standard · Non-critical</option></select></label>
+        <label>Known disruption <select id="disruption"><option value="none">No known disruption</option><option value="accident">Accident / partial road block</option><option value="waterlogging">Waterlogging</option><option value="construction">Road work / lane restriction</option><option value="signal">Signal failure</option><option value="spillback">Downstream spillback</option></select></label>
+        <label class="checkline"><input id="preferSpecialist" type="checkbox" checked> Prioritise hospital specialty match</label>
+        <button class="primary-btn" type="submit"><span>⚡</span> ANALYSE LIVE ROUTES <b>→</b></button>
+        <p class="microcopy">Decision support only. ResQ Route does not dispatch real ambulances or operate traffic signals. For an emergency in India, call 112 or 108.</p>
+      </form>
+      <div class="dispatch-footer"><span class="tiny-pulse"></span><span>SECURE MISSION WORKSPACE</span><span>RQR / 01</span></div>
+    </aside>
+
+    <section class="panel map-panel">
+      <div class="panel-heading map-heading"><div><span class="eyebrow">02 / GEOSPATIAL INTELLIGENCE</span><h2>Live city network</h2></div><div class="map-head-right"><span class="tag tag-blue" id="mapState">BENGALURU · INDIA</span><button id="fitWorld" class="text-btn" type="button">WORLD VIEW ↗</button></div></div>
+      <div class="map-toolbar">
+        <div class="map-layer-title"><span class="layer-pulse"></span> MAP LAYERS</div>
+        <label class="switch-label"><input type="checkbox" id="showTraffic" checked><span class="switch"></span> Traffic flow</label>
+        <label class="switch-label"><input type="checkbox" id="showIncidents" checked><span class="switch"></span> Incidents</label>
+        <label class="switch-label"><input type="checkbox" id="showJunctions" checked><span class="switch"></span> Junctions</label>
+        <label class="switch-label"><input type="checkbox" id="showHospitals" checked><span class="switch"></span> Hospitals</label>
+        <label class="region-filter">HOSPITAL REGION <select id="hospitalRegionFilter" aria-label="Filter hospitals by Bengaluru region"><option value="all">All Bengaluru</option><option>North Bengaluru</option><option>South Bengaluru</option><option>East Bengaluru</option><option>West Bengaluru</option><option>Central Bengaluru</option></select></label>
+        <label class="region-filter">JUNCTION REGION <select id="junctionRegionFilter" aria-label="Filter junctions by Bengaluru region"><option value="all">All Bengaluru</option><option>North Bengaluru</option><option>South Bengaluru</option><option>East Bengaluru</option><option>West Bengaluru</option><option>Central Bengaluru</option></select></label>
+        <button id="refreshLive" class="refresh-btn" type="button">↻ REFRESH</button>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-overlay-chip"><span class="tiny-pulse"></span><span id="mapFeedLabel">BENGALURU NETWORK · LOADING FEEDS</span></div>
+        <div class="map-zoom-note">LIVE DATA IS SUBJECT TO PROVIDER COVERAGE</div>
+      </div>
+      <div class="map-legend"><span><i class="legend-dot pickup-dot"></i>Pickup</span><span><i class="legend-dot hospital-dot"></i>Hospital</span><span><i class="legend-dot junction-dot"></i>Junction reference</span><span><i class="legend-line"></i>Recommended route</span><span><i class="legend-traffic"></i>Traffic flow</span></div>
+      <div class="map-footer"><span>BASEMAP © OPENSTREETMAP CONTRIBUTORS</span><span id="lastUpdated">FEED UPDATE · WAITING</span></div>
+    </section>
+
+    <section class="panel routes-panel">
+      <div class="panel-heading"><div><span class="eyebrow">03 / ROUTE INTELLIGENCE</span><h2>Route recommendations</h2></div><span class="tag tag-green" id="routeSource">LIVE-READY</span></div>
+      <div id="routeList" class="empty-state">Create a mission to calculate traffic-aware routes.</div>
+      <div class="route-panel-foot"><span>ROUTE SELECTION</span><span>ETA + RISK + DISRUPTION</span></div>
+    </section>
+
+    <section class="panel hospital-panel">
+      <div class="panel-heading"><div><span class="eyebrow">04 / CARE NETWORK</span><h2>Hospital matching</h2></div><span class="tag tag-purple">SPECIALTY AWARE</span></div>
+      <div id="hospitalMatch" class="empty-state">Nearby hospital recommendations will appear here.</div>
+      <p class="microcopy">Hospital locations are mapped. Specialty labels are indicative. Live beds, ICU capacity, doctor availability and acceptance require hospital-system integration.</p>
+    </section>
+
+    <section class="panel corridor-panel">
+      <div class="panel-heading"><div><span class="eyebrow">05 / PREDICTIVE PREPARATION</span><h2>Junction readiness</h2></div><span class="tag tag-amber">DECISION SUPPORT</span></div>
+      <div id="junctionList" class="empty-state">The corridor plan will appear after route analysis.</div>
+      <p class="microcopy">Readiness is a planning score, not a live traffic-signal state.</p>
+    </section>
+
+    <section class="panel impact-panel">
+      <div class="panel-heading"><div><span class="eyebrow">06 / NETWORK SAFETY</span><h2>Spillback & impact</h2></div><span class="tag tag-amber">RULE CHECK</span></div>
+      <div id="impact" class="empty-state">Downstream capacity checks will appear here.</div>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="panel-heading"><div><span class="eyebrow">07 / TRANSPARENCY</span><h2>Mission event stream</h2></div><button id="exportBtn" class="small-btn" disabled>↓ EXPORT REPORT</button></div>
+      <div id="eventLog" class="event-log"><div class="empty-state">No mission events yet.</div></div>
+    </section>
+    <section class="panel lab-panel">
+      <div class="panel-heading"><div><span class="eyebrow">08 / CITY ORCHESTRATION LAB</span><h2>Counterfactual intervention simulator</h2></div><span class="tag tag-purple">SIMULATED</span></div>
+      <p class="microcopy">Compare three illustrative traffic strategies against the same scenario. Results are deterministic prototype estimates, not live traffic simulation.</p>
+      <div class="lab-controls">
+        <label>Ambulance baseline ETA (min)<input id="labEta" type="number" min="1" max="240" value="18"></label>
+        <label>Normal traffic delay (min)<input id="labDelay" type="number" min="0" max="240" value="12"></label>
+        <label>Downstream capacity (%)<input id="labCapacity" type="number" min="0" max="100" value="65"></label>
+        <label>Disruption<select id="labDisruption"><option value="none">None</option><option value="accident">Accident</option><option value="waterlogging">Waterlogging</option><option value="construction">Construction</option><option value="signal">Signal failure</option><option value="spillback">Spillback</option></select></label>
+      </div>
+      <button class="primary-btn lab-button" id="compareStrategies" type="button">COMPARE INTERVENTIONS →</button>
+      <div id="strategyResults" class="lab-results empty-state">Run a scenario comparison to see ETA, network delay, risk, spillback and recovery trade-offs.</div>
+    </section>
+    <section class="panel fleet-panel">
+      <div class="panel-heading"><div><span class="eyebrow">09 / FLEET COORDINATION</span><h2>Shared-junction conflict check</h2></div><span class="tag tag-amber">SIMULATED</span></div>
+      <p class="microcopy">Demo two concurrent missions sharing a junction. Critical missions are ranked ahead of urgent and standard missions.</p>
+      <button class="small-btn" id="runFleetDemo" type="button">RUN TWO-AMBULANCE DEMO</button> <button class="small-btn" id="allocateFleet" type="button">ALLOCATE DEMO FLEET</button>
+      <div id="fleetResults" class="lab-results empty-state">Fleet conflict results will appear here.</div>
+    </section>
+    <section class="panel recovery-panel">
+      <div class="panel-heading"><div><span class="eyebrow">10 / POST-EMERGENCY</span><h2>Traffic recovery planner</h2></div><span class="tag tag-amber">SIMULATED</span></div>
+      <div class="lab-controls recovery-controls">
+        <label>Queued vehicles<input id="recoveryQueue" type="number" min="0" max="10000" value="80"></label>
+        <label>Affected junctions<input id="recoveryJunctions" type="number" min="0" max="100" value="3"></label>
+        <label>Downstream capacity (%)<input id="recoveryCapacity" type="number" min="0" max="100" value="70"></label>
+      </div>
+      <button class="small-btn" id="runRecovery" type="button">ESTIMATE RECOVERY</button>
+      <div id="recoveryResults" class="lab-results empty-state">Estimate the time and sequence required to return to normal traffic.</div>
+    </section>
+
+    <section class="panel twin-panel">
+      <div class="panel-heading"><div><span class="eyebrow">11 / CITY DIGITAL TWIN</span><h2>Bengaluru network simulator</h2></div><span class="tag tag-purple">SCENARIO MODEL</span></div>
+      <p class="microcopy">Run a lightweight road-network scenario using representative Bengaluru corridors. This is a prototype model, not a SUMO microscopic simulation or live sensor feed.</p>
+      <div class="lab-controls">
+        <label>Traffic demand (%)<input id="twinDemand" type="number" min="10" max="200" value="100"></label>
+        <label>Road capacity (%)<input id="twinCapacity" type="number" min="10" max="150" value="80"></label>
+        <label>Blocked segments<select id="twinBlock"><option value="0">None</option><option value="1">1 segment</option><option value="2">2 segments</option><option value="3">3 segments</option></select></label>
+        <label>Emergency vehicles<input id="twinAmbulances" type="number" min="1" max="10" value="1"></label>
+      </div>
+      <button class="primary-btn lab-button" id="runTwin" type="button">RUN CITY SCENARIO →</button>
+      <div id="twinResults" class="lab-results empty-state">Configure demand and run a network scenario.</div>
+    </section>
+    <section class="panel corridor-orchestration-panel">
+      <div class="panel-heading"><div><span class="eyebrow">12 / CORRIDOR ORCHESTRATION</span><h2>Predictive corridor planner</h2></div><span class="tag tag-amber">SIMULATED</span></div>
+      <p class="microcopy">Prepare a sequence of junctions based on estimated arrival windows and downstream capacity. No real signal commands are sent.</p>
+      <div class="lab-controls">
+        <label>Ambulance ETA (min)<input id="corridorEta" type="number" min="1" max="120" value="12"></label>
+        <label>Downstream capacity (%)<input id="corridorCapacity" type="number" min="0" max="100" value="70"></label>
+        <label>Disruption<select id="corridorDisruption"><option value="none">None</option><option value="accident">Accident</option><option value="waterlogging">Waterlogging</option><option value="construction">Construction</option><option value="signal">Signal failure</option><option value="spillback">Spillback</option></select></label>
+      </div>
+      <button class="small-btn" id="prepareCorridor" type="button">PREPARE CORRIDOR</button>
+      <div id="corridorResults" class="lab-results empty-state">Corridor readiness sequence will appear here.</div>
+    </section>
+    <section class="panel hospital-coordination-panel">
+      <div class="panel-heading"><div><span class="eyebrow">13 / HOSPITAL INTELLIGENCE</span><h2>Pre-arrival coordination</h2></div><span class="tag tag-purple">DEMO WORKFLOW</span></div>
+      <p class="microcopy">Create a simulated pre-arrival notification using the current mission. No hospital system or clinician is contacted.</p>
+      <div class="lab-controls">
+        <label>Mission reference<input id="hospitalMissionRef" type="text" value="RQR-DEMO-001"></label>
+        <label>ETA to hospital (min)<input id="hospitalEta" type="number" min="1" max="240" value="10"></label>
+        <label>Emergency type<select id="hospitalEmergency"><option value="trauma">Trauma</option><option value="cardiac">Cardiac</option><option value="stroke">Stroke</option><option value="paediatric">Paediatric</option><option value="maternity">Maternity</option><option value="general">General</option><option value="burns">Burns</option></select></label>
+      </div>
+      <button class="small-btn" id="sendPrearrival" type="button">CREATE PRE-ARRIVAL RECORD</button>
+      <div id="prearrivalResults" class="lab-results empty-state">Pre-arrival coordination record will appear here.</div>
+    </section>
+    <section class="panel analytics-panel">
+      <div class="panel-heading"><div><span class="eyebrow">14 / PERFORMANCE INTELLIGENCE</span><h2>Platform capability & metrics</h2></div><button class="small-btn" id="refreshAnalytics" type="button">↻ REFRESH</button></div>
+      <div id="analyticsResults" class="lab-results empty-state">Loading prototype capability summary…</div>
+    </section>
+  </main>
+  <footer><span><b>ResQ Route</b> · Every Second Matters. Every Route Counts.</span><span>Independent decision-support platform · Not an emergency dispatch authority</span></footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>

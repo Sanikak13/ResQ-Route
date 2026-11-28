@@ -1,0 +1,14 @@
+RESQ ROUTE v3.0 - DEPLOYMENT NOTES
+
+1) Upload the CONTENTS of this folder to the root of your GitHub repository.
+   Keep render.yaml at the repository root.
+2) In Render: New > Blueprint > connect that GitHub repository.
+3) Render reads render.yaml and creates the FastAPI service.
+4) Test /health and /docs on the new Render URL.
+5) Open the Netlify site, click API URL in the header, and paste the Render HTTPS URL.
+6) Add TOMTOM_API_KEY in Render Environment only if you have a valid TomTom key.
+7) If CORS blocks the browser, change CORS_ORIGINS to your exact Netlify site URL and redeploy.
+
+This is a decision-support prototype. It does not dispatch real ambulances, contact hospitals,
+control traffic signals, or provide a calibrated SUMO Bengaluru traffic simulation.
+See README.md for complete details and limitations.
